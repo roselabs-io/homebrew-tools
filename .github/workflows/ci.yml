@@ -1,0 +1,42 @@
+name: CI
+
+# Runs `brew style` and `brew audit --strict` on the formulae. `setup-homebrew` links the checkout as the tap
+# `roselabs-io/tools`. The workflow uses only files of this repository.
+# `workflow_dispatch` lets the formula update workflow run the checks on a branch whose pull request
+# was opened with `github.token`, which does not start workflows.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  HOMEBREW_NO_ENV_HINTS: "1"
+
+jobs:
+  gate:
+    name: Deterministic gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@eb02c69dbabdb66ff183c614f4ce7ab3c077592c # 2026.10.12.1
+
+      - uses: actions/checkout@v7
+
+      - name: Style
+        run: brew style roselabs-io/tools
+
+      - name: Audit
+        run: brew audit --strict --tap roselabs-io/tools
