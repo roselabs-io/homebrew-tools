@@ -65,8 +65,8 @@ Without the required check, a pull request has no check to wait for, and auto-me
 ### By hand
 
 1. Run `python3 tools/formula_update.py <tool> v<X.Y.Z>`, or fetch the release's `checksums.txt` and update the four `url` lines and the four `sha256` lines of `Formula/<tool>.rb`
-2. Regenerate the secret-scan baseline, which holds the `sha256` values and the keyword detector's findings on the `secrets` recipe of `justfile`: `detect-secrets scan --no-verify --exclude-files '^\.secrets\.baseline$' > .secrets.baseline` (detect-secrets 1.5.0)
-3. Run `just checksums` (compares the `sha256` lines with each release's `checksums.txt`) and `just gate` (the `url` and `sha256` line check, `brew style`, the secret scan, `brew audit --strict`), then open a pull request
+2. Regenerate the secret-scan baseline, which holds the `sha256` values and the keyword detector's findings: `detect-secrets scan --no-verify --exclude-files '^\.secrets\.baseline$' > .secrets.baseline` (detect-secrets 1.5.0)
+3. Run `just gate` (`ruby -c` over each `Formula/*.rb`), then open a pull request. `brew style` and `brew audit --strict` run in the `Deterministic gate` job of CI, which links the checkout as the `roselabs-io/tools` tap; `just audit` and `just fix` print those commands
 
 ## Contributing
 
