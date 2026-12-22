@@ -1,6 +1,7 @@
 """The script of `formula-update.yml`, run on a local `origin` with `gh` and `curl` stubbed on `PATH`.
 
 Each formula is one case, named after what the `gh` stub does for its branch.
+The `gh` stub applies the `--jq` program of `gh pr list` with `jq`, which must be on `PATH`.
 """
 
 import os
@@ -15,15 +16,21 @@ PLATFORMS = ("darwin-arm64", "darwin-amd64", "linux-arm64", "linux-amd64")
 
 GH = """#!/bin/sh
 echo "$*" >> "$GH_LOG"
+json=
 case "$*" in
   api*) echo v1.1.0 ;;
   "pr create"*formula/create-*|"workflow run"*formula/start-*|"pr merge"*formula/merge-*) exit 1 ;;
   "pr list"*formula/unreadable-*) exit 1 ;;
-  "pr list"*formula/manual-*) echo "no auto-merge" ;;
-  "pr list"*formula/open-*) echo OPEN ;;
-  "pr list"*formula/merged-*) echo MERGED ;;
-  "pr list"*formula/closed-*) echo CLOSED ;;
+  "pr list"*formula/absent-*) json='[]' ;;
+  "pr list"*formula/manual-*) json='[{"state":"OPEN","autoMergeRequest":null}]' ;;
+  "pr list"*formula/open-*) json='[{"state":"OPEN","autoMergeRequest":{}}]' ;;
+  "pr list"*formula/merged-*) json='[{"state":"MERGED","autoMergeRequest":null}]' ;;
+  "pr list"*formula/closed-*) json='[{"state":"CLOSED","autoMergeRequest":null}]' ;;
 esac
+if [ -n "$json" ]; then
+  while [ "$1" != --jq ]; do shift; done
+  echo "$json" | jq -r "$2"
+fi
 """
 CURL = """#!/bin/sh
 for url; do :; done
