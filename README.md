@@ -42,8 +42,7 @@ The formula update workflow runs daily and on manual dispatch (`gh workflow run 
 
 1. reads the latest published release of `roselabs-io/<tool>` (`gh api repos/roselabs-io/<tool>/releases/latest`; drafts and prereleases are not returned)
 2. runs `tools/formula_update.py <tool> <tag>`, which downloads `https://github.com/roselabs-io/<tool>/releases/download/<tag>/checksums.txt` and rewrites the four `url` lines and the four `sha256` lines of `Formula/<tool>.rb`; Homebrew reads the version from the `url`
-3. regenerates `.secrets.baseline` with detect-secrets 1.5.0, keeping the baseline's `generated_at` line
-4. commits on the branch `formula/<tool>-<tag>`, opens a pull request into `main`, starts the CI workflow on the branch and enables squash auto-merge
+3. commits on the branch `formula/<tool>-<tag>`, opens a pull request into `main`, starts the CI workflow on the branch and enables squash auto-merge
 
 | Condition | Result |
 |---|---|
@@ -65,8 +64,7 @@ Without the required check, a pull request has no check to wait for, and auto-me
 ### By hand
 
 1. Run `python3 tools/formula_update.py <tool> v<X.Y.Z>`, or fetch the release's `checksums.txt` and update the four `url` lines and the four `sha256` lines of `Formula/<tool>.rb`
-2. Regenerate the secret-scan baseline, which holds the `sha256` values and the keyword detector's findings: `detect-secrets scan --no-verify --exclude-files '^\.secrets\.baseline$' > .secrets.baseline` (detect-secrets 1.5.0)
-3. Run `just gate` (`ruby -c` over each `Formula/*.rb`), then open a pull request. `brew style` and `brew audit --strict` run in the `Deterministic gate` job of CI, which links the checkout as the `roselabs-io/tools` tap; `just audit` and `just fix` print those commands
+2. Run `just gate` (`ruby -c` over each `Formula/*.rb`, then the tests of `tools/formula_update.py`), then open a pull request. `brew style` and `brew audit --strict` run in the `Deterministic gate` job of CI, which links the checkout as the `roselabs-io/tools` tap; `just audit` and `just fix` print those commands
 
 ## Contributing
 
