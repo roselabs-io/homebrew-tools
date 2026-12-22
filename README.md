@@ -68,7 +68,7 @@ Without the required check, a pull request has no check to wait for, and auto-me
 ### By hand
 
 1. Run `python3 tools/formula_update.py <tool> v<X.Y.Z>`, or fetch the release's `checksums.txt` and update the four `url` lines and the four `sha256` lines of `Formula/<tool>.rb`
-2. Run `just gate` (`ruby -c` over each `Formula/*.rb`, then the tests of `tools/formula_update.py` and of the formula update workflow's script), then open a pull request. `brew style` and `brew audit --strict` run in the `Deterministic gate` job of CI, which links the checkout as the `roselabs-io/tools` tap; `just audit` and `just fix` print those commands
+2. Run `just gate` (`ruby -c` over each `Formula/*.rb`, then the tests of `tools/formula_update.py` and of the formula update workflow's script, which need `jq` on `PATH`), then open a pull request. `brew style` and `brew audit --strict` run in the `Deterministic gate` job of CI, which links the checkout as the `roselabs-io/tools` tap; `just audit` and `just fix` print those commands
 
 ## Contributing
 
