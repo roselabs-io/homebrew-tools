@@ -5,8 +5,8 @@ The formula is written only when all four archives are found in both files.
 """
 
 import re
+import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
 PLATFORMS = ("darwin-arm64", "darwin-amd64", "linux-arm64", "linux-amd64")
@@ -15,8 +15,9 @@ DOWNLOAD = "https://github.com/roselabs-io/{tool}/releases/download/{tag}/{name}
 
 def read_checksums(tool: str, tag: str) -> str:
     url = DOWNLOAD.format(tool=tool, tag=tag, name="checksums.txt")
-    with urllib.request.urlopen(url, timeout=60) as response:
-        return response.read().decode()
+    # curl is found on PATH, and the arguments are a list: no shell reads the tool or the tag.
+    command = ["curl", "--fail", "--silent", "--show-error", "--location", "--max-time", "60", url]
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout  # noqa: S603
 
 
 def update(formula: str, checksums: str, tool: str, tag: str) -> str:
@@ -44,6 +45,9 @@ def main(argv: list[str]) -> int:
     path = Path("Formula") / f"{tool}.rb"
     try:
         path.write_text(update(path.read_text(), read_checksums(tool, tag), tool, tag))
+    except subprocess.CalledProcessError as error:
+        print(f"{tool} {tag}: reading checksums.txt failed: {error.stderr.strip()}", file=sys.stderr)
+        return 1
     except (OSError, ValueError) as error:
         print(f"{tool} {tag}: {error}", file=sys.stderr)
         return 1

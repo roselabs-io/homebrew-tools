@@ -2,13 +2,14 @@
 
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import formula_update  # noqa: E402
 
@@ -42,13 +43,13 @@ class FormulaUpdateTest(unittest.TestCase):
             os.chdir(directory)
             try:
                 with (
-                    mock.patch("urllib.request.urlopen", return_value=io.BytesIO(release.encode())) as urlopen,
+                    mock.patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, release)) as curl,
                     mock.patch("sys.stderr", new_callable=io.StringIO),
                 ):
                     status = formula_update.main(["sample", "v1.10.0"])
             finally:
                 os.chdir(previous)
-            self.assertEqual(urlopen.call_args.args[0], f"{BASE}/v1.10.0/checksums.txt")
+            self.assertEqual(curl.call_args.args[0][-1], f"{BASE}/v1.10.0/checksums.txt")
             return status, path.read_text()
 
     def test_rewrites_the_four_url_and_sha256_pairs(self) -> None:
