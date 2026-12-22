@@ -42,15 +42,18 @@ The formula update workflow runs daily and on manual dispatch (`gh workflow run 
 
 1. reads the latest published release of `roselabs-io/<tool>` (`gh api repos/roselabs-io/<tool>/releases/latest`; drafts and prereleases are not returned)
 2. runs `tools/formula_update.py <tool> <tag>`, which downloads `https://github.com/roselabs-io/<tool>/releases/download/<tag>/checksums.txt` and rewrites the four `url` lines and the four `sha256` lines of `Formula/<tool>.rb`; Homebrew reads the version from the `url`
-3. regenerates `.secrets.baseline` with detect-secrets 1.5.0, keeping the baseline's `generated_at` line
-4. commits on the branch `formula/<tool>-<tag>`, opens a pull request into `main`, starts the CI workflow on the branch and enables squash auto-merge
+3. commits on the branch `formula/<tool>-<tag>`, opens a pull request into `main`, starts the CI workflow on the branch and enables squash auto-merge
 
 | Condition | Result |
 |---|---|
 | the latest release tag is not `v<X.Y.Z>` | the tool is skipped |
 | the latest release cannot be read, or `checksums.txt` lacks one of the four `.tar.gz` archives or does not exist | the formula is not written; the job continues with the next formula and fails at the end, naming each formula it did not update |
 | the formula is already at the tag | no pull request |
-| the branch `formula/<tool>-<tag>` exists | the tool is skipped |
+| committing, pushing, opening the pull request, starting the CI workflow or enabling auto-merge fails | the steps after it are not run for that formula; the job continues with the next formula and fails at the end, naming the formula |
+| the branch `formula/<tool>-<tag>` exists, and its pull request is merged, closed, or open with auto-merge | the tool is skipped |
+| the branch exists, and it has no pull request, its pull request is open without auto-merge, or the pull request cannot be read | nothing is published; the job continues with the next formula and fails at the end, naming the formula |
+
+After a failed publish, delete the branch `formula/<tool>-<tag>` for the next run to publish it again, or finish its pull request by hand: open it if it is missing, check that CI ran on the branch, and merge it or enable auto-merge.
 
 The workflow uses the job's `github.token` only. A pull request opened with that token does not start workflows, so the job starts the CI workflow on the branch with `workflow_dispatch`; its `Deterministic gate` check is reported on the branch head, which is what the pull request's required check reads. GitHub merges the pull request into `main` when the required checks pass, and `brew update` then serves the new formula. The repository needs these settings:
 
@@ -65,8 +68,7 @@ Without the required check, a pull request has no check to wait for, and auto-me
 ### By hand
 
 1. Run `python3 tools/formula_update.py <tool> v<X.Y.Z>`, or fetch the release's `checksums.txt` and update the four `url` lines and the four `sha256` lines of `Formula/<tool>.rb`
-2. Regenerate the secret-scan baseline, which holds the `sha256` values and the keyword detector's findings: `detect-secrets scan --no-verify --exclude-files '^\.secrets\.baseline$' > .secrets.baseline` (detect-secrets 1.5.0)
-3. Run `just gate` (`ruby -c` over each `Formula/*.rb`), then open a pull request. `brew style` and `brew audit --strict` run in the `Deterministic gate` job of CI, which links the checkout as the `roselabs-io/tools` tap; `just audit` and `just fix` print those commands
+2. Run `just gate` (`ruby -c` over each `Formula/*.rb`, then the tests of `tools/formula_update.py` and of the formula update workflow's script), then open a pull request. `brew style` and `brew audit --strict` run in the `Deterministic gate` job of CI, which links the checkout as the `roselabs-io/tools` tap; `just audit` and `just fix` print those commands
 
 ## Contributing
 
