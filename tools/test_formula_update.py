@@ -3,15 +3,12 @@
 import io
 import os
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-import formula_update  # noqa: E402
+import formula_update
 
 PLATFORMS = ("darwin-arm64", "darwin-amd64", "linux-arm64", "linux-amd64")
 BASE = "https://github.com/roselabs-io/sample/releases/download"
