@@ -1,7 +1,8 @@
 name: CI
 
-# Runs `brew style` and `brew audit --strict` on the formulae. `setup-homebrew` links the checkout as the tap
-# `roselabs-io/tools`. The workflow uses only files of this repository.
+# Runs the Ruby syntax check of the formulae, the tests of `tools/`, and `brew style` and `brew audit --strict` on
+# the formulae. `setup-homebrew` links the checkout as the tap `roselabs-io/tools`. The workflow uses only files of
+# this repository.
 # `workflow_dispatch` lets the formula update workflow run the checks on a branch whose pull request
 # was opened with `github.token`, which does not start workflows.
 
@@ -34,6 +35,11 @@ jobs:
         uses: Homebrew/actions/setup-homebrew@eb02c69dbabdb66ff183c614f4ce7ab3c077592c # 2026.10.12.1
 
       - uses: actions/checkout@v7
+
+      - name: Tests
+        run: |
+          sh -c 'for f in Formula/*.rb; do ruby -c "$f" > /dev/null || exit 1; done'
+          python3 -B -m unittest discover -s tools
 
       - name: Style
         run: brew style roselabs-io/tools
