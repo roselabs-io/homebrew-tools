@@ -18,7 +18,7 @@ ff:
 # Ruby syntax check of every formula (`ruby -c` over each `Formula/*.rb`), then the tests of `tools/`. Offline.
 test:
     sh -c 'for f in Formula/*.rb; do ruby -c "$f" > /dev/null || exit 1; done'
-    python3 -B -m unittest discover -s tools/tests/integration
+    python3 -B -m unittest discover -s tools/tests
 
 # The deterministic gate: the checks that run on a plain checkout of the repository.
 gate: test
